@@ -1,0 +1,299 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      font-family: 'Inter', sans-serif;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .glass-effect {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .sidebar-active {
+      background: rgba(255, 255, 255, 0.05);
+      border-right: 2px solid #ffffff;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-[#030712] flex text-zinc-100 relative overflow-hidden" data-sd-id="1">
+    
+    <!-- Background Decorative Elements -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none" data-sd-id="2">
+      <div class="absolute -top-24 -left-24 w-[600px] h-[600px] bg-zinc-800/20 rounded-full blur-[120px]" data-sd-id="3"></div>
+      <div class="absolute bottom-0 right-0 w-[500px] h-[500px] bg-zinc-900/40 rounded-full blur-[120px]" data-sd-id="4"></div>
+    </div>
+
+    <!-- Left Sidebar -->
+    <aside class="w-64 border-r border-zinc-800/50 bg-[#030712] z-20 flex flex-col" data-sd-id="5">
+      <div class="p-8 flex items-center gap-3" data-sd-id="6">
+        <div class="w-10 h-10 bg-zinc-800 rounded-xl flex items-center justify-center border border-white/5" data-sd-id="7">
+          <iconify-icon icon="lucide:graduation-cap" class="text-xl text-white"></iconify-icon>
+        </div>
+        <span class="font-bold text-lg tracking-tight" data-sd-id="8">Intern Portal</span>
+      </div>
+
+      <nav class="flex-1 px-4 py-4 space-y-2" data-sd-id="9">
+        <a href="https://p.superdesign.dev/draft/bcfa4d6b-3426-4414-9da9-e27139ca14f4" id="nav-dashboard" class="flex items-center gap-3 px-4 py-3 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/50 transition-all" data-sd-id="10">
+          <iconify-icon icon="lucide:layout-dashboard" class="text-lg"></iconify-icon>
+          <span class="text-sm font-medium" data-sd-id="11">Dashboard</span>
+        </a>
+        <a href="https://p.superdesign.dev/draft/018d0b9d-9af4-45fb-a4ba-f320d962bf59" id="nav-users" class="flex items-center gap-3 px-4 py-3 rounded-xl text-white bg-zinc-800/50 border-r-2 border-white transition-all" data-sd-id="12">
+          <iconify-icon icon="lucide:users" class="text-lg"></iconify-icon>
+          <span class="text-sm font-medium" data-sd-id="13">Users</span>
+        </a>
+        <a href="https://p.superdesign.dev/draft/0dc78cf8-b20e-40b6-9fd0-79eb79124ca3" id="nav-modules" class="flex items-center gap-3 px-4 py-3 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/50 transition-all" data-sd-id="14">
+          <iconify-icon icon="lucide:book-open" class="text-lg"></iconify-icon>
+          <span class="text-sm font-medium" data-sd-id="15">Modules</span>
+        </a>
+        <a href="#quizzes" id="nav-quizzes" class="flex items-center gap-3 px-4 py-3 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/50 transition-all" data-sd-id="16">
+          <iconify-icon icon="lucide:clipboard-list" class="text-lg"></iconify-icon>
+          <span class="text-sm font-medium" data-sd-id="17">Quizzes</span>
+        </a>
+        <a href="#settings" id="nav-settings" class="flex items-center gap-3 px-4 py-3 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800/50 transition-all" data-sd-id="18">
+          <iconify-icon icon="lucide:settings" class="text-lg"></iconify-icon>
+          <span class="text-sm font-medium" data-sd-id="19">Settings</span>
+        </a>
+      </nav>
+
+      <div class="p-6 border-t border-zinc-800/50" data-sd-id="20">
+        <a href="https://p.superdesign.dev/draft/23d2125d-1728-423d-9a24-cf5a6fda2a23" id="nav-logout" class="flex items-center gap-3 px-4 py-3 rounded-xl text-zinc-500 hover:text-red-400 transition-colors" data-sd-id="21">
+          <iconify-icon icon="lucide:log-out" class="text-lg"></iconify-icon>
+          <span class="text-sm font-medium" data-sd-id="22">Log Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col z-10 overflow-hidden" data-sd-id="23">
+      <!-- Header -->
+      <header class="h-20 border-b border-zinc-800/50 flex items-center justify-between px-8 bg-[#030712]/50 backdrop-blur-md" data-sd-id="24">
+        <div data-sd-id="25">
+          <h2 class="text-xl font-bold text-white tracking-tight" data-sd-id="26">Admin Panel</h2>
+          <p class="text-xs text-zinc-500 uppercase tracking-widest font-medium" data-sd-id="27">System Management</p>
+        </div>
+
+        <div class="flex items-center gap-6" data-sd-id="28">
+          <div class="flex items-center gap-4 border-r border-zinc-800 pr-6" data-sd-id="29">
+            <button class="p-2 text-zinc-400 hover:text-white transition-colors relative" data-sd-id="30">
+              <iconify-icon icon="lucide:bell" class="text-xl"></iconify-icon>
+              <span class="absolute top-2 right-2 w-2 h-2 bg-zinc-100 rounded-full border border-[#030712]" data-sd-id="31"></span>
+            </button>
+          </div>
+          <div class="flex items-center gap-3" data-sd-id="32">
+            <div class="text-right" data-sd-id="33">
+              <p class="text-sm font-semibold text-white" data-sd-id="34">Sarah Chen</p>
+              <p class="text-xs text-zinc-500" data-sd-id="35">Lead Administrator</p>
+            </div>
+            <div class="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center border border-white/10 overflow-hidden" data-sd-id="36">
+              <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah" alt="Admin Avatar" data-sd-id="37">
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Content Container -->
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-8" data-sd-id="38">
+        <!-- Top Stats Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" data-sd-id="39">
+          <div class="glass-effect p-6 rounded-2xl" data-sd-id="40">
+            <div class="flex justify-between items-start mb-4" data-sd-id="41">
+              <div class="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center border border-white/5" data-sd-id="42">
+                <iconify-icon icon="lucide:users" class="text-xl text-zinc-400"></iconify-icon>
+              </div>
+              <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter bg-zinc-900 px-2 py-1 rounded" data-sd-id="43">Real-time</span>
+            </div>
+            <p class="text-sm text-zinc-400 mb-1" data-sd-id="44">Total Active Users</p>
+            <h3 class="text-3xl font-bold text-white" data-sd-id="45">12</h3>
+          </div>
+          <div class="glass-effect p-6 rounded-2xl" data-sd-id="46">
+            <div class="flex justify-between items-start mb-4" data-sd-id="47">
+              <div class="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center border border-white/5" data-sd-id="48">
+                <iconify-icon icon="lucide:book-open" class="text-xl text-zinc-400"></iconify-icon>
+              </div>
+              <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-tighter bg-zinc-900 px-2 py-1 rounded" data-sd-id="49">System</span>
+            </div>
+            <p class="text-sm text-zinc-400 mb-1" data-sd-id="50">Available Modules</p>
+            <h3 class="text-3xl font-bold text-white" data-sd-id="51">8</h3>
+          </div>
+          <div class="glass-effect p-6 rounded-2xl" data-sd-id="52">
+            <div class="flex justify-between items-start mb-4" data-sd-id="53">
+              <div class="w-10 h-10 bg-zinc-900 rounded-xl flex items-center justify-center border border-white/5" data-sd-id="54">
+                <iconify-icon icon="lucide:trending-up" class="text-xl text-zinc-400"></iconify-icon>
+              </div>
+              <span class="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded" data-sd-id="55">+4.2%</span>
+            </div>
+            <p class="text-sm text-zinc-400 mb-1" data-sd-id="56">Completion Rate</p>
+            <h3 class="text-3xl font-bold text-white" data-sd-id="57">76%</h3>
+          </div>
+        </div>
+
+        <!-- Quick Actions & Search Area -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8" data-sd-id="58">
+          <div class="flex items-center gap-3" data-sd-id="59">
+            <button id="btn-add-module" class="bg-white text-black text-sm font-bold py-2.5 px-5 rounded-xl flex items-center gap-2 hover:bg-zinc-200 transition-all" data-sd-id="60">
+              <iconify-icon icon="lucide:plus" class="text-lg"></iconify-icon>
+              Add Module
+            </button>
+            <button id="btn-add-user" class="bg-zinc-800 text-white text-sm font-bold py-2.5 px-5 rounded-xl flex items-center gap-2 hover:bg-zinc-700 transition-all border border-white/5" data-sd-id="61">
+              <iconify-icon icon="lucide:user-plus" class="text-lg"></iconify-icon>
+              Add User
+            </button>
+            <button id="btn-manage-quizzes" class="bg-zinc-800 text-white text-sm font-bold py-2.5 px-5 rounded-xl flex items-center gap-2 hover:bg-zinc-700 transition-all border border-white/5" data-sd-id="62">
+              <iconify-icon icon="lucide:clipboard-check" class="text-lg"></iconify-icon>
+              Manage Quizzes
+            </button>
+          </div>
+          
+          <div class="relative w-full lg:w-72" data-sd-id="63">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none" data-sd-id="64">
+              <iconify-icon icon="lucide:search" class="text-zinc-500"></iconify-icon>
+            </div>
+            <input type="text" class="w-full bg-zinc-900/50 border border-zinc-800 rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600 transition-all" placeholder="Search users or roles..." data-sd-id="65">
+          </div>
+        </div>
+
+        <!-- Content Tabs & Table -->
+        <div class="glass-effect rounded-[24px] overflow-hidden" data-sd-id="66">
+          <div class="flex border-b border-zinc-800" data-sd-id="67">
+            <button class="px-8 py-4 text-sm font-semibold border-b-2 border-white text-white" data-sd-id="68">User Management</button>
+            <button class="px-8 py-4 text-sm font-semibold text-zinc-500 hover:text-zinc-300" data-sd-id="69">Module Settings</button>
+            <button class="px-8 py-4 text-sm font-semibold text-zinc-500 hover:text-zinc-300" data-sd-id="70">Analytics</button>
+          </div>
+          
+          <div class="overflow-x-auto" data-sd-id="71">
+            <table class="w-full text-left" data-sd-id="72">
+              <thead data-sd-id="73">
+                <tr class="bg-zinc-900/30" data-sd-id="74">
+                  <th class="px-8 py-4 text-xs font-bold text-zinc-500 uppercase tracking-wider" data-sd-id="75">Name</th>
+                  <th class="px-8 py-4 text-xs font-bold text-zinc-500 uppercase tracking-wider" data-sd-id="76">Email</th>
+                  <th class="px-8 py-4 text-xs font-bold text-zinc-500 uppercase tracking-wider" data-sd-id="77">Role</th>
+                  <th class="px-8 py-4 text-xs font-bold text-zinc-500 uppercase tracking-wider" data-sd-id="78">Status</th>
+                  <th class="px-8 py-4 text-xs font-bold text-zinc-500 uppercase tracking-wider text-right" data-sd-id="79">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-800/50" data-sd-id="80">
+                <tr class="hover:bg-white/5 transition-colors" data-sd-id="81">
+                  <td class="px-8 py-5" data-sd-id="82">
+                    <div class="flex items-center gap-3" data-sd-id="83">
+                      <div class="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center font-bold text-[10px]" data-sd-id="84">JD</div>
+                      <span class="text-sm font-medium" data-sd-id="85">Jordan Davis</span>
+                    </div>
+                  </td>
+                  <td class="px-8 py-5 text-sm text-zinc-400" data-sd-id="86">jordan.davis@enterprise.corp</td>
+                  <td class="px-8 py-5" data-sd-id="87">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-zinc-800 border border-white/5" data-sd-id="88">Intern</span>
+                  </td>
+                  <td class="px-8 py-5" data-sd-id="89">
+                    <div class="flex items-center gap-2" data-sd-id="90">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" data-sd-id="91"></span>
+                      <span class="text-sm text-emerald-500/90" data-sd-id="92">Active</span>
+                    </div>
+                  </td>
+                  <td class="px-8 py-5 text-right" data-sd-id="93">
+                    <div class="flex justify-end gap-2" data-sd-id="94">
+                      <button class="p-2 text-zinc-500 hover:text-white transition-colors" data-sd-id="95">
+                        <iconify-icon icon="lucide:edit-2"></iconify-icon>
+                      </button>
+                      <button class="p-2 text-zinc-500 hover:text-red-400 transition-colors" data-sd-id="96">
+                        <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="hover:bg-white/5 transition-colors" data-sd-id="97">
+                  <td class="px-8 py-5" data-sd-id="98">
+                    <div class="flex items-center gap-3" data-sd-id="99">
+                      <div class="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center font-bold text-[10px]" data-sd-id="100">MK</div>
+                      <span class="text-sm font-medium" data-sd-id="101">Maya Kapoor</span>
+                    </div>
+                  </td>
+                  <td class="px-8 py-5 text-sm text-zinc-400" data-sd-id="102">maya.k@enterprise.corp</td>
+                  <td class="px-8 py-5" data-sd-id="103">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-zinc-800 border border-white/5" data-sd-id="104">Intern</span>
+                  </td>
+                  <td class="px-8 py-5" data-sd-id="105">
+                    <div class="flex items-center gap-2" data-sd-id="106">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" data-sd-id="107"></span>
+                      <span class="text-sm text-emerald-500/90" data-sd-id="108">Active</span>
+                    </div>
+                  </td>
+                  <td class="px-8 py-5 text-right" data-sd-id="109">
+                    <div class="flex justify-end gap-2" data-sd-id="110">
+                      <button class="p-2 text-zinc-500 hover:text-white transition-colors" data-sd-id="111">
+                        <iconify-icon icon="lucide:edit-2"></iconify-icon>
+                      </button>
+                      <button class="p-2 text-zinc-500 hover:text-red-400 transition-colors" data-sd-id="112">
+                        <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                <tr class="hover:bg-white/5 transition-colors" data-sd-id="113">
+                  <td class="px-8 py-5" data-sd-id="114">
+                    <div class="flex items-center gap-3" data-sd-id="115">
+                      <div class="w-8 h-8 rounded-full bg-zinc-700 flex items-center justify-center font-bold text-[10px]" data-sd-id="116">TR</div>
+                      <span class="text-sm font-medium" data-sd-id="117">Tom Ross</span>
+                    </div>
+                  </td>
+                  <td class="px-8 py-5 text-sm text-zinc-400" data-sd-id="118">t.ross@enterprise.corp</td>
+                  <td class="px-8 py-5" data-sd-id="119">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-zinc-800 border border-white/5" data-sd-id="120">Admin</span>
+                  </td>
+                  <td class="px-8 py-5" data-sd-id="121">
+                    <div class="flex items-center gap-2" data-sd-id="122">
+                      <span class="w-1.5 h-1.5 rounded-full bg-zinc-600" data-sd-id="123"></span>
+                      <span class="text-sm text-zinc-500" data-sd-id="124">Inactive</span>
+                    </div>
+                  </td>
+                  <td class="px-8 py-5 text-right" data-sd-id="125">
+                    <div class="flex justify-end gap-2" data-sd-id="126">
+                      <button class="p-2 text-zinc-500 hover:text-white transition-colors" data-sd-id="127">
+                        <iconify-icon icon="lucide:edit-2"></iconify-icon>
+                      </button>
+                      <button class="p-2 text-zinc-500 hover:text-red-400 transition-colors" data-sd-id="128">
+                        <iconify-icon icon="lucide:trash-2"></iconify-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div class="p-6 flex items-center justify-between border-t border-zinc-800/50" data-sd-id="129">
+            <p class="text-xs text-zinc-500" data-sd-id="130">Showing 1-3 of 12 users</p>
+            <div class="flex gap-2" data-sd-id="131">
+              <button class="p-2 rounded-lg border border-zinc-800 hover:bg-zinc-800 transition-colors text-zinc-400" data-sd-id="132">
+                <iconify-icon icon="lucide:chevron-left"></iconify-icon>
+              </button>
+              <button class="p-2 rounded-lg border border-zinc-800 hover:bg-zinc-800 transition-colors text-zinc-400" data-sd-id="133">
+                <iconify-icon icon="lucide:chevron-right"></iconify-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+</body></html>

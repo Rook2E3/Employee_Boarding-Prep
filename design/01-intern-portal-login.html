@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <meta name="view-transition" content="same-origin">
+  <link rel="prefetch" href="https://draft-bcfa4d6b-3426-4414-9da9-e27139ca14f4.preview.superdesign.dev" as="document">
+  <link rel="prefetch" href="https://draft-018d0b9d-9af4-45fb-a4ba-f320d962bf59.preview.superdesign.dev" as="document">
+  <link rel="prefetch" href="https://draft-0dc78cf8-b20e-40b6-9fd0-79eb79124ca3.preview.superdesign.dev" as="document">
+  <style>
+    :root {
+      font-family: 'Inter', sans-serif;
+    }
+    h1, h2, h3 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .glass-effect {
+      background: rgba(17, 24, 39, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .shimmer {
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 3s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @view-transition { navigation: auto; }
+    ::view-transition-old(main-content) { animation: 0.25s ease-out both fade-out; }
+    ::view-transition-new(main-content) { animation: 0.25s ease-in 0.1s both fade-in; }
+    @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .brand-transition { view-transition-name: brand; }
+    .main-content-transition { view-transition-name: main-content; }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-[#030712] flex items-center justify-center p-4 md:p-8 relative overflow-hidden" data-sd-id="1">
+    
+    <!-- Background Decorative Elements -->
+    <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none" data-sd-id="2">
+      <div class="absolute -top-24 -left-24 w-96 h-96 bg-zinc-800/30 rounded-full blur-[100px]" data-sd-id="3"></div>
+      <div class="absolute bottom-0 right-0 w-[500px] h-[500px] bg-zinc-900/50 rounded-full blur-[120px]" data-sd-id="4"></div>
+    </div>
+
+    <!-- Main Login Card -->
+    <div class="w-full max-w-[480px] z-10" data-sd-id="5">
+      <div class="glass-effect rounded-[32px] p-8 md:p-12 shadow-2xl relative overflow-hidden" data-sd-id="6">
+        <!-- Subtle Shimmer Overlay -->
+        <div class="absolute inset-0 shimmer pointer-events-none" data-sd-id="7"></div>
+
+        <!-- Header / Brand -->
+        <div class="text-center mb-10 brand-transition" data-sd-id="8">
+          <div class="inline-flex items-center justify-center w-16 h-16 bg-zinc-800 rounded-2xl mb-6 shadow-inner border border-white/5" data-sd-id="9">
+            <iconify-icon icon="lucide:graduation-cap" class="text-3xl text-zinc-100"></iconify-icon>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-bold text-white tracking-tight mb-2" data-sd-id="10">Intern Portal</h1>
+          <p class="text-zinc-400 text-sm" data-sd-id="11">Professional excellence starts here.</p>
+        </div>
+
+        <!-- Login Form -->
+        <form class="space-y-6 main-content-transition" data-sd-id="12">
+          <!-- Email Field -->
+          <div class="space-y-2" data-sd-id="13">
+            <label for="email" class="block text-sm font-medium text-zinc-300 ml-1" data-sd-id="14">Corporate Email</label>
+            <div class="relative" data-sd-id="15">
+              <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none" data-sd-id="16">
+                <iconify-icon icon="lucide:mail" class="text-zinc-500 text-lg"></iconify-icon>
+              </div>
+              <input type="email" id="email" class="w-full bg-zinc-900/50 border border-zinc-700/50 rounded-xl py-3.5 pl-11 pr-4 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-600 focus:border-transparent transition-all" placeholder="name@company.com" value="intern.alex@enterprise.corp" data-sd-id="17">
+            </div>
+          </div>
+
+          <!-- Password Field -->
+          <div class="space-y-2" data-sd-id="18">
+            <label for="password" class="block text-sm font-medium text-zinc-300 ml-1" data-sd-id="19">Password</label>
+            <div class="relative" data-sd-id="20">
+              <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none" data-sd-id="21">
+                <iconify-icon icon="lucide:lock" class="text-zinc-500 text-lg"></iconify-icon>
+              </div>
+              <input type="password" id="password" class="w-full bg-zinc-900/50 border border-zinc-700/50 rounded-xl py-3.5 pl-11 pr-4 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-600 focus:border-transparent transition-all" placeholder="••••••••" value="password123" data-sd-id="22">
+            </div>
+          </div>
+
+          <!-- Error Message -->
+          <div class="bg-red-950/30 border border-red-500/20 rounded-xl p-3.5 flex items-center gap-3" data-sd-id="23">
+            <iconify-icon icon="lucide:alert-circle" class="text-red-400 text-xl flex-shrink-0"></iconify-icon>
+            <p class="text-sm text-red-200/90 font-medium" data-sd-id="24">Invalid email or password</p>
+          </div>
+
+          <!-- Sign In Button -->
+          <div class="pt-2" data-sd-id="25">
+            <a href="https://p.superdesign.dev/draft/bcfa4d6b-3426-4414-9da9-e27139ca14f4" id="cta-login-btn" class="w-full bg-white hover:bg-zinc-200 text-black font-semibold py-4 rounded-xl transition-all flex items-center justify-center gap-2 group" data-sd-id="26">
+              <iconify-icon icon="lucide:loader-2" class="animate-spin text-xl hidden"></iconify-icon>
+              <span data-sd-id="27">Sign In</span>
+              <iconify-icon icon="lucide:arrow-right" class="text-lg transition-transform group-hover:translate-x-1"></iconify-icon>
+            </a>
+          </div>
+
+          <!-- Forgot Password -->
+          <div class="text-center" data-sd-id="28">
+            <a href="#" id="link-forgot-password" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors" data-sd-id="29">
+              Forgot your password?
+            </a>
+          </div>
+        </form>
+
+        <!-- Footer Note -->
+        <div class="mt-10 pt-8 border-t border-zinc-800/50 text-center" data-sd-id="30">
+          <p class="text-xs text-zinc-600 uppercase tracking-widest" data-sd-id="31">Secure Enterprise Access</p>
+        </div>
+      </div>
+      
+      <!-- Legal Links -->
+      <div class="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-4" data-sd-id="32">
+        <a href="#" id="link-privacy" class="text-xs text-zinc-500 hover:text-zinc-400" data-sd-id="33">Privacy Policy</a>
+        <a href="#" id="link-terms" class="text-xs text-zinc-500 hover:text-zinc-400" data-sd-id="34">Terms of Service</a>
+        <a href="#" id="link-support" class="text-xs text-zinc-500 hover:text-zinc-400" data-sd-id="35">Support</a>
+        <a href="https://p.superdesign.dev/draft/bcfa4d6b-3426-4414-9da9-e27139ca14f4" id="link-footer-dashboard" class="text-xs text-zinc-500 hover:text-zinc-400">Dashboard</a>
+        <a href="https://draft-018d0b9d-9af4-45fb-a4ba-f320d962bf59.preview.superdesign.dev" id="link-admin-panel" class="text-xs text-zinc-500 hover:text-zinc-400">Admin Panel</a>
+        <a href="https://draft-0dc78cf8-b20e-40b6-9fd0-79eb79124ca3.preview.superdesign.dev" id="link-demo-module" class="text-xs text-zinc-500 hover:text-zinc-400">Demo Module</a>
+      </div>
+    </div>
+  </div>
+
+</body></html>

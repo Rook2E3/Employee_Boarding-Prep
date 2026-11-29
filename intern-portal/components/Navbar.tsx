@@ -4,7 +4,7 @@ import { logout } from '@/app/actions/auth'
 interface NavbarProps {
   fullName: string
   role: 'intern' | 'hr' | 'admin'
-  activePath: 'dashboard' | 'modules' | 'hr' | 'admin'
+  activePath: 'dashboard' | 'learning' | 'modules' | 'hr' | 'admin'
 }
 
 export function Navbar({ fullName, role, activePath }: NavbarProps) {
@@ -41,9 +41,9 @@ export function Navbar({ fullName, role, activePath }: NavbarProps) {
               Dashboard
             </Link>
             <Link
-              href="/dashboard#modules"
+              href="/learning"
               className={`flex items-center gap-2 text-sm transition-colors ${
-                activePath === 'modules'
+                activePath === 'learning'
                   ? 'text-white font-semibold border-b-2 border-white pb-1'
                   : 'text-zinc-400 hover:text-white'
               }`}

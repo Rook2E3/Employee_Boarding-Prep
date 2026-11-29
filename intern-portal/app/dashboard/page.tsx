@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { Navbar } from '@/components/Navbar'
 
+export const dynamic = 'force-dynamic'
+
 export default async function DashboardPage() {
   const supabase = await createClient()
 
@@ -10,71 +12,27 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) {
-    redirect('/login')
-  }
+  if (!user) redirect('/login')
 
-  // Fetch profile, modules, progress, and submissions in parallel
+  // Fetch only what the dashboard needs — profile, progress counts, recent submissions
   const [profileRes, modulesRes, progressRes, submissionsRes] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).single(),
-    supabase.from('modules').select('*').order('order_index', { ascending: true }),
-    supabase.from('progress').select('*').eq('user_id', user.id),
+    supabase.from('profiles').select('full_name, role, is_authorized').eq('id', user.id).single(),
+    supabase.from('modules').select('id', { count: 'exact', head: false }),
+    supabase.from('progress').select('module_id, status').eq('user_id', user.id),
     supabase
       .from('submissions')
-      .select('*, modules(title)')
+      .select('id, module_id, score, passed, created_at, modules(title)')
       .eq('user_id', user.id)
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })
+      .limit(5),
   ])
 
   const profile = profileRes.data
-  const modules = modulesRes.data ?? []
+  const totalModules = modulesRes.data?.length ?? 0
   const progressRows = progressRes.data ?? []
   const submissions = submissionsRes.data ?? []
 
-  // Map progress and best score per module
-  const progressMap = new Map<string, 'locked' | 'in_progress' | 'completed'>()
-  for (const row of progressRows) {
-    progressMap.set(row.module_id, row.status)
-  }
-
-  const bestScoreMap = new Map<string, { score: number; passed: boolean; created_at: string }>()
-  for (const sub of submissions) {
-    const prev = bestScoreMap.get(sub.module_id)
-    if (!prev || Number(sub.score) > prev.score) {
-      bestScoreMap.set(sub.module_id, {
-        score: Number(sub.score),
-        passed: sub.passed,
-        created_at: sub.created_at,
-      })
-    }
-  }
-
-  // Compute effective status for each module:
-  // First module defaults to 'in_progress' if no progress row exists;
-  // any module immediately following a 'completed' module is 'in_progress'.
-  const enrichedModules = modules.map((mod, idx) => {
-    const explicit = progressMap.get(mod.id)
-    let status: 'locked' | 'in_progress' | 'completed' = explicit ?? 'locked'
-    if (!explicit) {
-      if (idx === 0) {
-        status = 'in_progress'
-      } else {
-        const prevMod = modules[idx - 1]
-        const prevStatus = progressMap.get(prevMod.id)
-        if (prevStatus === 'completed') {
-          status = 'in_progress'
-        }
-      }
-    }
-    return {
-      ...mod,
-      status,
-      bestSubmission: bestScoreMap.get(mod.id) ?? null,
-    }
-  })
-
-  const totalModules = enrichedModules.length
-  const completedCount = enrichedModules.filter((m) => m.status === 'completed').length
+  const completedCount = progressRows.filter((r) => r.status === 'completed').length
   const progressPercent = totalModules > 0 ? Math.round((completedCount / totalModules) * 100) : 0
 
   const averageScore =
@@ -82,16 +40,11 @@ export default async function DashboardPage() {
       ? Math.round(submissions.reduce((acc, s) => acc + Number(s.score), 0) / submissions.length)
       : 0
 
-  const resumeModule =
-    enrichedModules.find((m) => m.status === 'in_progress') ??
-    enrichedModules.find((m) => m.status !== 'completed') ??
-    enrichedModules[0]
-
   const firstName = (profile?.full_name || 'Intern').split(' ')[0]
 
   return (
     <div className="min-h-screen bg-[#030712] text-zinc-100 flex flex-col relative overflow-x-hidden">
-      {/* Background Decorative Elements */}
+      {/* Background */}
       <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-zinc-800/20 rounded-full blur-[100px]" />
         <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-zinc-900/40 rounded-full blur-[150px]" />
@@ -105,7 +58,8 @@ export default async function DashboardPage() {
 
       <main className="flex-1 relative z-10 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          {/* Authorization Banner (if not yet authorized by HR) */}
+
+          {/* Authorization Banner */}
           {profile && !profile.is_authorized && (
             <div className="rounded-2xl p-4 bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -122,7 +76,7 @@ export default async function DashboardPage() {
             </div>
           )}
 
-          {/* Welcome Section */}
+          {/* Welcome */}
           <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2">
               <h1 className="text-4xl font-bold tracking-tight text-white">
@@ -132,52 +86,41 @@ export default async function DashboardPage() {
                 You&apos;ve completed {progressPercent}% of your readiness path. Keep pushing forward to reach your goal.
               </p>
             </div>
-            <div className="flex gap-4">
-              {resumeModule && (
-                <Link
-                  href={`/modules/${resumeModule.id}`}
-                  className="bg-white text-black font-semibold px-6 py-3 rounded-xl hover:bg-zinc-200 transition-all flex items-center gap-2"
-                >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                  Resume Learning
-                </Link>
-              )}
-              <a
-                href="#modules"
-                className="bg-zinc-800/50 border border-zinc-700/50 text-white font-semibold px-6 py-3 rounded-xl hover:bg-zinc-800 transition-all flex items-center gap-2"
-              >
-                View All Modules
-              </a>
-            </div>
+            <Link
+              href="/learning"
+              className="bg-white text-black font-semibold px-6 py-3 rounded-xl hover:bg-zinc-200 transition-all flex items-center gap-2"
+            >
+              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              Continue Learning
+            </Link>
           </header>
 
-          {/* Progress & Stats */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* Large Progress Card */}
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Progress Card */}
             <div
-              className="lg:col-span-2 rounded-[32px] p-8"
+              className="lg:col-span-1 rounded-[32px] p-8"
               style={{
                 background: 'rgba(17, 24, 39, 0.6)',
                 backdropFilter: 'blur(12px)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
               }}
             >
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-semibold text-zinc-300">Overall Readiness Progress</h2>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-semibold text-zinc-300">Overall Progress</h2>
                 <span className="text-2xl font-bold text-white">{progressPercent}%</span>
               </div>
-              <div className="w-full h-4 bg-zinc-900 rounded-full overflow-hidden mb-4 border border-zinc-800">
+              <div className="w-full h-4 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
                 <div
                   className="h-full bg-white rounded-full transition-all duration-700"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
-              <div className="flex justify-between text-xs text-zinc-500 font-medium">
-                <span>Onboarding Start</span>
-                <span>Final Assessment</span>
-              </div>
+              <p className="text-xs text-zinc-500 mt-3">
+                {completedCount} / {totalModules} modules completed
+              </p>
             </div>
 
             {/* Modules Completed */}
@@ -196,9 +139,7 @@ export default async function DashboardPage() {
               </div>
               <div>
                 <p className="text-zinc-500 text-sm font-medium">Modules Completed</p>
-                <p className="text-3xl font-bold text-white">
-                  {completedCount}/{totalModules}
-                </p>
+                <p className="text-3xl font-bold text-white">{completedCount}/{totalModules}</p>
               </div>
             </div>
 
@@ -223,135 +164,10 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          {/* Bottom Grid: Modules & Activity */}
-          <div id="modules" className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Modules List */}
+          {/* Recent Activity + Quick Links */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Recent Activity */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-white">Learning Modules</h2>
-                <span className="text-zinc-500 text-sm">{totalModules} modules</span>
-              </div>
-
-              {enrichedModules.length === 0 ? (
-                <div
-                  className="rounded-2xl p-8 text-center text-zinc-400"
-                  style={{
-                    background: 'rgba(17, 24, 39, 0.6)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                  }}
-                >
-                  No learning modules have been published yet. Check back soon.
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {enrichedModules.map((mod, index) => {
-                    if (mod.status === 'completed') {
-                      return (
-                        <Link
-                          key={mod.id}
-                          href={`/modules/${mod.id}`}
-                          className="block rounded-2xl p-5 border-l-4 border-l-emerald-500 flex items-center justify-between hover:bg-zinc-800/40 transition-all"
-                          style={{
-                            background: 'rgba(17, 24, 39, 0.6)',
-                            backdropFilter: 'blur(12px)',
-                            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-                            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-                          }}
-                        >
-                          <div className="flex items-center gap-5">
-                            <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400">
-                              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                              </svg>
-                            </div>
-                            <div>
-                              <h3 className="font-semibold text-white">
-                                Module {index + 1}: {mod.title}
-                              </h3>
-                              <p className="text-sm text-zinc-500">
-                                {mod.bestSubmission
-                                  ? `Best Score: ${mod.bestSubmission.score}%`
-                                  : 'Completed'}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-bold rounded-lg border border-emerald-500/20">
-                            COMPLETED
-                          </span>
-                        </Link>
-                      )
-                    }
-
-                    if (mod.status === 'in_progress') {
-                      return (
-                        <Link
-                          key={mod.id}
-                          href={`/modules/${mod.id}`}
-                          className="block group rounded-2xl p-5 border-l-4 border-l-white flex items-center justify-between bg-zinc-900/40 hover:border-white/20 transition-all"
-                          style={{
-                            backdropFilter: 'blur(12px)',
-                            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                            borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-                            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-                          }}
-                        >
-                          <div className="flex items-center gap-5">
-                            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-black shadow-[0_0_20px_rgba(255,255,255,0.1)]">
-                              <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M8 5v14l11-7z" />
-                              </svg>
-                            </div>
-                            <div>
-                              <h3 className="font-semibold text-white">
-                                Module {index + 1}: {mod.title}
-                              </h3>
-                              <p className="text-sm text-zinc-400">
-                                {mod.bestSubmission
-                                  ? `Last attempt: ${mod.bestSubmission.score}% (80% required)`
-                                  : 'Ready to start • Score ≥ 80% to pass'}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="px-3 py-1 bg-white/10 text-white text-xs font-bold rounded-lg border border-white/20">
-                            IN PROGRESS
-                          </span>
-                        </Link>
-                      )
-                    }
-
-                    return (
-                      <div
-                        key={mod.id}
-                        className="bg-zinc-900/20 border border-zinc-800/50 rounded-2xl p-5 flex items-center justify-between opacity-60"
-                      >
-                        <div className="flex items-center gap-5">
-                          <div className="w-12 h-12 bg-zinc-900/50 rounded-xl flex items-center justify-center text-zinc-700">
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                            </svg>
-                          </div>
-                          <div>
-                            <h3 className="font-semibold text-zinc-500">
-                              Module {index + 1}: {mod.title}
-                            </h3>
-                            <p className="text-sm text-zinc-600">
-                              Complete Module {index} to unlock
-                            </p>
-                          </div>
-                        </div>
-                        <span className="px-3 py-1 bg-zinc-900 text-zinc-600 text-xs font-bold rounded-lg border border-zinc-800">
-                          LOCKED
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Sidebar Activity Feed */}
-            <div className="space-y-6">
               <h2 className="text-xl font-bold text-white">Recent Activity</h2>
               <div
                 className="rounded-[32px] p-8 space-y-6"
@@ -363,10 +179,14 @@ export default async function DashboardPage() {
               >
                 {submissions.length === 0 ? (
                   <p className="text-sm text-zinc-500">
-                    No quiz submissions yet. Start your first module to track your progress!
+                    No quiz submissions yet. Head to{' '}
+                    <Link href="/learning" className="underline text-zinc-300 hover:text-white">
+                      My Learning
+                    </Link>{' '}
+                    to start your first module!
                   </p>
                 ) : (
-                  submissions.slice(0, 5).map((sub) => {
+                  submissions.map((sub) => {
                     const modTitle =
                       (sub.modules as { title?: string } | null)?.title ?? 'Module Quiz'
                     return (
@@ -402,6 +222,45 @@ export default async function DashboardPage() {
                   })
                 )}
               </div>
+            </div>
+
+            {/* Quick Links Sidebar */}
+            <div className="space-y-6">
+              <h2 className="text-xl font-bold text-white">Quick Links</h2>
+
+              <Link
+                href="/learning"
+                className="block rounded-3xl p-6 hover:bg-zinc-800/50 transition-all"
+                style={{
+                  background: 'rgba(17, 24, 39, 0.6)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                <div className="w-10 h-10 bg-zinc-800/50 rounded-lg flex items-center justify-center border border-zinc-700/50 mb-3">
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-white mb-1">My Learning</h3>
+                <p className="text-sm text-zinc-500">View all modules and take quizzes</p>
+              </Link>
+
+              <Link
+                href="/profile"
+                className="block rounded-3xl p-6 hover:bg-zinc-800/50 transition-all"
+                style={{
+                  background: 'rgba(17, 24, 39, 0.6)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                <div className="w-10 h-10 bg-zinc-800/50 rounded-lg flex items-center justify-center border border-zinc-700/50 mb-3">
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                  </svg>
+                </div>
+                <h3 className="font-bold text-white mb-1">Profile</h3>
+                <p className="text-sm text-zinc-500">Edit your name and view account info</p>
+              </Link>
 
               {/* Support Card */}
               <div
@@ -418,6 +277,7 @@ export default async function DashboardPage() {
               </div>
             </div>
           </div>
+
         </div>
       </main>
     </div>

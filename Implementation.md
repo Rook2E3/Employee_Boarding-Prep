@@ -1,177 +1,362 @@
+# CPP402 Intern Portal — Implementation Documentation
 
-# CPP400 Detailed Implementation Plan: Intern Readiness Portal
+## Overview
 
-**Architecture:** Monolith (Next.js Full-Stack)
-**Frontend Design Reference:** `/design` folder
-**Proposal Reference:** Chapter 3 (System Analysis) & Chapter 4 (System Design)
-
----
-
-## Phase 1: Project Initialization & Database Architecture
-**Goal:** Setup the Next.js monolith and create the database tables and relationships (ERD) exactly as designed in the proposal.
-
-**1.1 Tech Stack Initialization**
-*   Run `npx create-next-app@latest intern-portal` (Accept defaults: TypeScript, Tailwind, App Router).
-*   Install Supabase: `npm install @supabase/supabase-js @supabase/ssr`.
-*   Set up `.env.local` with Supabase URL and Anon Key.
-
-**1.2 Database Implementation (Chapter 3.5 & 4.3)**
-Go to Supabase SQL Editor and run the schema to create the ERD:
-*   **Table `profiles`:** `id` (UUID, references auth.users), `role` (Enum: 'intern', 'hr', 'admin'), `full_name`, `is_authorized` (Boolean, default false).
-*   **Table `modules`:** `id`, `title`, `content`, `order_index`.
-*   **Table `quizzes`:** `id`, `module_id` (FK), `question`, `options` (JSONB), `correct_answer`.
-*   **Table `submissions`:** `id`, `user_id` (FK), `module_id` (FK), `score`, `passed` (Boolean), `created_at`.
-*   **Table `progress`:** `id`, `user_id` (FK), `module_id` (FK), `status` (Enum: 'locked', 'in_progress', 'completed').
-
-**Phase Test (Database):**
-*   Open Supabase Table Editor. Verify all 5 tables exist.
-*   Manually insert one row into `modules` and `quizzes` to ensure the schema accepts data.
+The Intern Portal is a full-stack web application built to manage the onboarding process for new interns. It supports three distinct roles — **Intern**, **HR**, and **Admin** — each with scoped access to different parts of the system. Interns read training modules and complete quizzes; HR manages intern authorization and monitors progress; Admin manages users, modules, quizzes, and system-wide settings.
 
 ---
 
-## Phase 2: Authentication & RBAC (Role-Based Access Control)
-**Goal:** Implement the login page and protect routes based on the 3 user roles (Chapter 4.4).
+## Tech Stack
 
-**2.1 Frontend (Login Page)**
-*   Create `app/login/page.tsx` matching the `/design/login` mockup.
-*   Build the form to capture email and password.
-
-**2.2 Backend (Auth & RBAC)**
-*   **Server Action (`app/actions/auth.ts`):** Create `login(formData)` that calls `supabase.auth.signInWithPassword()`.
-*   **Middleware (`middleware.ts`):** Create route protection. If a user is not logged in, redirect to `/login`. If an intern tries to access `/admin`, redirect to `/dashboard`.
-
-**Phase Test (Auth):**
-*   Create a test user in Supabase Auth.
-*   Try logging in with wrong credentials -> Verify the red error message appears.
-*   Log in with correct credentials -> Verify redirect to dashboard.
-*   Manually change the URL to `/admin` -> Verify middleware blocks access if the role is 'intern'.
+| Layer        | Technology                             |
+|--------------|----------------------------------------|
+| Framework    | Next.js 16 (App Router, Server Actions) |
+| Language     | TypeScript                             |
+| Styling      | Tailwind CSS                           |
+| Backend / DB | Supabase (PostgreSQL + Auth)           |
+| ORM / Client | Supabase JS SDK (`@supabase/ssr`)      |
+| Deployment   | Local (`npm run dev` / `npm run start`) |
 
 ---
 
-## Phase 3: Intern Workflow (Dashboard & Modules)
-**Goal:** Build the Intern Dashboard and Module learning pages, including the Automated Grading Engine (Chapter 3.5.2).
+## Project Structure
 
-**3.1 Dashboard (Frontend & Data Fetching)**
-*   Create `app/dashboard/page.tsx` matching the `/design/dashboard` mockup.
-*   Use a Next.js Server Component to fetch data: Join `profiles`, `progress`, and `submissions` to calculate "Modules Completed" and "Average Score".
-
-**3.2 Module View & Quiz (Frontend)**
-*   Create `app/modules/[id]/page.tsx` matching the `/design/module` mockup.
-*   Display the module content and render the quiz questions.
-
-**3.3 Automated Grading (Backend Server Action)**
-*   **Server Action (`app/actions/quiz.ts`):** Create `submitQuiz(moduleId, answers)`.
-*   Logic: Fetch the correct answers from the `quizzes` table. Compare them with `answers`. Calculate `score = (correct / total) * 100`.
-*   If `score >= 80`, set `passed = true`, update `progress` table to 'completed', and insert into `submissions`. Return the result to the frontend.
-
-**Phase Test (Intern Workflow):**
-*   Log in as an Intern. Verify the dashboard stats match the database numbers.
-*   Open a module, complete the quiz, and hit Submit.
-*   Verify the UI shows the exact "Pass" or "Fail" result based on the 80% rule.
-*   Verify the `submissions` table in Supabase has a new row.
-
----
-
-## Phase 4: HR & Admin Workflows (Role-Based Panels)
-**Goal:** Build the HR tracking/module-editing panel, Admin content/user management pages, and personal Profile settings (Chapter 3.5.3 & 3.5.4).
-
-**Role Permissions Matrix:**
-*   **Intern:** Can access modules, take quizzes, view their **own** progress only, and edit their **own** profile (`/profile`). Cannot edit modules, cannot view other interns' progress, cannot access `/hr` or `/admin` or system settings.
-*   **HR:** Can view **all** interns' progress and scores, authorize interns (`is_authorized`), and create/edit modules (`/hr`). Cannot promote users to Admin or access `/admin`.
-*   **Admin:** Full access — manage all modules, quizzes, and user roles (`/admin`), plus view all progress.
-
-**4.1 Personal Profile Settings (`/profile`)**
-*   Create `app/profile/page.tsx` and `app/actions/profile.ts` (`updateProfile()`).
-*   Allows any authenticated user (including Interns) to update their `full_name` only; `role` and `is_authorized` remain read-only.
-
-**4.2 HR Dashboard**
-*   Create `app/hr/page.tsx`.
-*   Fetch a list of all users where `role = 'intern'` along with their progress and scores.
-*   Include module management (create/edit modules) for HR.
-*   **Server Action (`app/actions/hr.ts`):** Create `authorizeIntern(internId)` and module editing support.
-
-**4.3 Admin Panel**
-*   Create `app/admin/page.tsx` matching the `/design/admin` mockup.
-*   Display a table of modules and users.
-*   **Server Action (`app/actions/admin.ts`):** Create functions to `createModule()`, `editModule()`, `deleteModule()`, and `updateUserRole()`.
-
-**Phase Test (HR & Admin):**
-*   Log in as HR. Toggle an intern's authorization. Verify the database updates `is_authorized` to true.
-*   Log in as Admin. Create a new module via the UI. Verify it appears in the database and on the intern's dashboard.
+```
+intern-portal/
+├── app/
+│   ├── page.tsx                  # Root redirect by role
+│   ├── login/page.tsx            # Login page (dark glass UI)
+│   ├── dashboard/page.tsx        # Intern dashboard (Server Component)
+│   ├── modules/[id]/page.tsx     # Module reader + quiz
+│   ├── profile/page.tsx          # Intern profile editor
+│   ├── hr/page.tsx               # HR panel
+│   ├── admin/page.tsx            # Admin panel
+│   ├── actions/
+│   │   ├── auth.ts               # login() + logout()
+│   │   ├── quiz.ts               # submitQuiz()
+│   │   ├── hr.ts                 # authorizeIntern() + resetInternQuiz()
+│   │   ├── admin.ts              # CRUD: modules, quizzes, users
+│   │   └── profile.ts            # updateProfile()
+│   ├── error.tsx
+│   ├── global-error.tsx
+│   └── not-found.tsx
+├── components/
+│   ├── Navbar.tsx
+│   ├── QuizSection.tsx
+│   ├── TakeQuizButton.tsx
+│   ├── QuizResetPanel.tsx
+│   ├── ModuleManager.tsx
+│   ├── HrInternTable.tsx
+│   ├── AdminPanelClient.tsx
+│   └── ProfileForm.tsx
+├── lib/
+│   ├── supabase/
+│   │   ├── client.ts             # Browser client
+│   │   ├── server.ts             # Server-side client (cookies)
+│   │   └── admin.ts              # Service role client (bypasses RLS)
+│   ├── errors.ts
+│   ├── action-response.ts
+│   └── quiz-attempts.ts
+├── supabase/
+│   ├── schema.sql
+│   ├── seed_users.sql
+│   ├── seed_modules.sql
+│   └── fix_permissions.sql
+├── proxy.ts                      # Next.js 16 route protection (renamed from middleware.ts)
+└── .env.local
+```
 
 ---
 
-## Phase 5: Global Error Handling
-**Goal:** Implement a robust, centralized error handling system that covers every failure point — UI boundaries, Server Actions, middleware, and Supabase calls.
+## Environment Variables
 
-**5.1 Shared Error Types (`lib/errors.ts`)**
-*   Define a discriminated union `AppError` type with `code`, `message`, and optional `details` fields.
-*   Define error codes: `AUTH_INVALID_CREDENTIALS`, `AUTH_UNAUTHORIZED`, `AUTH_FORBIDDEN`, `DB_NOT_FOUND`, `DB_QUERY_FAILED`, `QUIZ_SUBMISSION_FAILED`, `VALIDATION_ERROR`, `UNKNOWN_ERROR`.
-*   Export a helper `toAppError(err: unknown): AppError` that normalizes any caught value (Supabase `PostgrestError`, native `Error`, or unknown) into the `AppError` shape.
+Create a `.env.local` file at the project root with the following:
 
-**5.2 Server Action Error Pattern (`lib/action-response.ts`)**
-*   Define a generic `ActionResult<T>` type: `{ success: true; data: T } | { success: false; error: AppError }`.
-*   Wrap **every** Server Action in a `try/catch`. On catch, call `toAppError()` and return `{ success: false, error }`. Never `throw` from a Server Action.
-*   Example — update `submitQuiz()` in `app/actions/quiz.ts`:
-    ```ts
-    export async function submitQuiz(moduleId: string, answers: Record<string, string>): Promise<ActionResult<QuizResult>> {
-      try {
-        // ... grading logic
-        return { success: true, data: result };
-      } catch (err) {
-        return { success: false, error: toAppError(err) };
-      }
-    }
-    ```
-*   Apply the same pattern to: `login()`, `authorizeIntern()`, `createModule()`, `editModule()`, `deleteModule()`, `updateUserRole()`.
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+```
 
-**5.3 Next.js UI Error Boundaries**
-*   **`app/error.tsx`** — Segment-level error boundary (catches runtime errors in Server/Client Components below the root layout). Display a styled "Something went wrong" card matching the dark theme (`bg-[#030712]`, glass-effect). Include a **"Try Again"** button that calls the Next.js `reset()` prop.
-*   **`app/not-found.tsx`** — Custom 404 page. Display "Page Not Found" with a **"Back to Dashboard"** link.
-*   **`app/global-error.tsx`** — Root-level fallback (catches errors inside the root `layout.tsx` itself). Must include its own `<html>` and `<body>` tags. Keep it minimal — a full-screen centered error message with a reload button.
-
-**5.4 Middleware Error Handling (`middleware.ts`)**
-*   Wrap the entire middleware body in a `try/catch`.
-*   On catch, redirect to `/login` with a query param: `?error=session_error` so the login page can display the reason.
-*   Log the raw error to the console (server-side only) for debugging.
-
-**5.5 Client-Side Toast Notifications (`components/ui/Toast.tsx`)**
-*   Create a lightweight `<Toast>` component (or use `sonner`: `npm install sonner`).
-*   Add `<Toaster />` to `app/layout.tsx`.
-*   All Client Components that call a Server Action must check `result.success`:
-    ```ts
-    const result = await submitQuiz(moduleId, answers);
-    if (!result.success) {
-      toast.error(result.error.message);
-      return;
-    }
-    // proceed with result.data
-    ```
-
-**5.6 Supabase-Specific Error Normalization**
-*   In `toAppError()`, check for `PostgrestError` (has `.code` and `.message` from Supabase):
-    *   Code `'PGRST116'` (no rows found) → map to `DB_NOT_FOUND`.
-    *   Code `'23505'` (unique violation) → map to `VALIDATION_ERROR` with a human-readable message.
-    *   All other Supabase errors → map to `DB_QUERY_FAILED`.
-*   Always log the **raw** Supabase error on the server (`console.error`) before mapping it, so the full detail is visible in deployment logs.
-
-**Phase Test (Error Handling):**
-*   **Action failure:** Temporarily break a Supabase query (bad table name). Submit the quiz → Verify the toast shows the error message, not a crash.
-*   **UI boundary:** Throw an error directly inside a Server Component → Verify `app/error.tsx` renders with the "Try Again" button.
-*   **404:** Navigate to `/modules/nonexistent-id` → Verify `app/not-found.tsx` renders.
-*   **Middleware:** Expire the session cookie manually → Verify redirect to `/login?error=session_error` and the login page shows the reason.
-*   **Type safety:** Run `npm run build` → Verify 0 TypeScript errors (all `catch (err)` blocks use `toAppError`, no unchecked `any`).
+> **Note:** `SUPABASE_SERVICE_ROLE_KEY` is used exclusively on the server side (admin client). It must never be exposed to the browser.
 
 ---
 
-## Phase 6: Final Polish & Local Verification
-**Goal:** Ensure the UI perfectly matches the design and all requirements are met.
+## Database Schema
 
-**Steps:**
-*   Compare every page against the `/design` folder.
-*   Ensure the dark theme, colors, and typography match exactly.
-*   Run `npm run build` in the terminal to ensure there are no TypeScript or build errors.
+### Tables
 
-**Phase Test:**
-*   Run `npm run build`. Verify it says "Compiled successfully".
-*   Run `npm run start` (production build locally). Verify the entire website works perfectly from start to finish.
+#### `profiles`
+Stores per-user metadata linked to Supabase Auth via `id` (UUID).
+
+| Column          | Type                             | Notes                              |
+|-----------------|----------------------------------|------------------------------------|
+| `id`            | `uuid` (PK)                      | References `auth.users.id`         |
+| `full_name`     | `text`                           | Editable by intern via profile page|
+| `email`         | `text`                           | Set on user creation               |
+| `user_role`     | `enum (intern, hr, admin)`       | Default: `intern`                  |
+| `is_authorized` | `boolean`                        | Default: `false`; set by HR        |
+| `created_at`    | `timestamptz`                    | Auto-set                           |
+
+#### `modules`
+Training content units.
+
+| Column        | Type      | Notes                   |
+|---------------|-----------|-------------------------|
+| `id`          | `uuid` PK |                         |
+| `title`       | `text`    |                         |
+| `content`     | `text`    | Full article body       |
+| `order_index` | `int`     | Display sort order      |
+| `created_at`  | `timestamptz` |                     |
+
+#### `quizzes`
+Multiple-choice questions linked to modules.
+
+| Column           | Type      | Notes                              |
+|------------------|-----------|------------------------------------|
+| `id`             | `uuid` PK |                                    |
+| `module_id`      | `uuid` FK | References `modules.id`            |
+| `question`       | `text`    |                                    |
+| `options`        | `jsonb`   | Array of option strings            |
+| `correct_answer` | `text`    | Must match one element in `options`|
+| `created_at`     | `timestamptz` |                                |
+
+#### `submissions`
+Records each intern's quiz attempt.
+
+| Column        | Type      | Notes                               |
+|---------------|-----------|-------------------------------------|
+| `id`          | `uuid` PK |                                     |
+| `user_id`     | `uuid` FK | References `auth.users.id`          |
+| `module_id`   | `uuid` FK | References `modules.id`             |
+| `answers`     | `jsonb`   | Map of `quiz_id → chosen answer`    |
+| `score`       | `int`     | Number of correct answers           |
+| `submitted_at`| `timestamptz` |                                 |
+
+#### `progress`
+Tracks module read/completion state per intern.
+
+| Column        | Type      | Notes                               |
+|---------------|-----------|-------------------------------------|
+| `id`          | `uuid` PK |                                     |
+| `user_id`     | `uuid` FK |                                     |
+| `module_id`   | `uuid` FK |                                     |
+| `completed`   | `boolean` | Set to `true` after quiz submission |
+| `updated_at`  | `timestamptz` |                                 |
+
+---
+
+## Row-Level Security (RLS)
+
+RLS is enabled on all tables. A `SECURITY DEFINER` function is used to avoid infinite recursion that would occur when a policy on `profiles` queries `profiles` itself.
+
+```sql
+CREATE OR REPLACE FUNCTION public.current_user_role()
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+AS $$
+  SELECT user_role::text FROM public.profiles WHERE id = auth.uid();
+$$;
+```
+
+Policies are built on top of this function. For example:
+
+- Interns can only `SELECT` their own profile row.
+- HR can `SELECT` all profiles, `UPDATE` the `is_authorized` field.
+- Admin has full access to all tables.
+- The admin client (service role) bypasses RLS entirely for user creation and deletion.
+
+Permissions are explicitly granted:
+
+```sql
+GRANT ALL ON public.profiles TO authenticated;
+GRANT ALL ON public.profiles TO service_role;
+-- (repeated for modules, quizzes, submissions, progress)
+```
+
+---
+
+## Authentication & RBAC
+
+### Login Flow
+
+1. User submits email + password to `login()` Server Action (`app/actions/auth.ts`).
+2. `signInWithPassword()` is called via the standard Supabase server client.
+3. The returned `data.user` object is used directly — the admin client performs the profile lookup to avoid stale-session timing issues before cookies are fully set.
+4. Based on `user_role`, the action redirects to `/dashboard`, `/hr`, or `/admin`.
+
+### Logout
+
+`logout()` calls `supabase.auth.signOut()` and redirects to `/login`.
+
+### Route Protection
+
+`proxy.ts` (Next.js 16 equivalent of `middleware.ts`) intercepts all requests. Unauthenticated users are redirected to `/login`. Authenticated users attempting to access a route outside their role are redirected to their appropriate panel.
+
+### RBAC Permissions Matrix
+
+| Feature                            | Intern | HR  | Admin |
+|------------------------------------|--------|-----|-------|
+| View & read modules                | ✅     | ✅  | ✅    |
+| Take quizzes                       | ✅     | ❌  | ❌    |
+| Edit own profile (`full_name`)     | ✅     | ✅  | ✅    |
+| View intern progress               | ❌     | ✅  | ✅    |
+| Authorize / revoke interns         | ❌     | ✅  | ✅    |
+| Reset intern quiz                  | ❌     | ✅  | ✅    |
+| Create / edit / delete modules     | ❌     | ❌  | ✅    |
+| Add / delete quiz questions        | ❌     | ❌  | ✅    |
+| Create users with role             | ❌     | ❌  | ✅    |
+| Change user roles                  | ❌     | ❌  | ✅    |
+| Delete user profiles               | ❌     | ❌  | ✅    |
+
+---
+
+## Intern Workflow
+
+1. **Login** — Intern logs in with credentials. If `is_authorized = false`, they see a pending authorization message.
+2. **Dashboard** — Lists all available modules with completion status.
+3. **Module Page** — Intern reads the full module content. The quiz section is locked behind a **"Take Quiz"** button. Clicking it reveals the questions.
+4. **Quiz Rules:**
+   - Each quiz can only be submitted **once per intern**.
+   - If the intern has already submitted, the quiz is locked and shows their previous result.
+   - After submission, each question shows whether the intern's answer was correct. If incorrect, the **correct answer is revealed**.
+5. **Profile Page** — Intern can update their `full_name`. Email and role are read-only.
+
+---
+
+## HR Panel
+
+Accessible at `/hr`. Features:
+
+- **Intern Progress Table** — View all intern accounts, their `is_authorized` status, and completed module count.
+- **Authorize / Revoke** — Toggle `is_authorized` for any intern via `authorizeIntern()`.
+- **Quiz Reset** — Reset a specific intern's quiz submission for a chosen module via `resetInternQuiz()`. This deletes the submission record and marks progress as incomplete, allowing the intern to retake the quiz.
+
+---
+
+## Admin Panel
+
+Accessible at `/admin`. Tabbed interface with the following sections:
+
+### User Management
+- View all users with their role and email.
+- **Change Role** — Promote or demote any user between `intern`, `hr`, and `admin`.
+- **Delete Profile** — Permanently remove a user's profile from the system (Supabase Auth user record is also deleted via the admin client).
+
+### Module Manager
+- **Create Module** — Add a new module with a title, content body, and display order.
+- **Edit Module** — Update any existing module's title, content, or order.
+- **Delete Module** — Permanently delete a module and all associated quizzes and submissions.
+
+### Quiz Manager
+- **Add Question** — Attach a multiple-choice question to any module, specifying options and the correct answer.
+- **Delete Question** — Remove an individual quiz question.
+
+### Quiz Reset (Admin)
+- Same capability as the HR panel: reset any intern's quiz for any module.
+
+### System Settings
+- **Create User with Role** — Admin can register a new user by providing an email, password, and role (`intern`, `hr`, or `admin`) in a single form. The user is created via the Supabase Admin Auth API and their profile row is inserted automatically.
+
+---
+
+## Seeded Data
+
+### Modules
+
+| # | Title                                   |
+|---|-----------------------------------------|
+| 1 | Corporate Culture & Communication       |
+| 2 | Cybersecurity & Social Engineering Awareness |
+| 3 | Time Management & Agile Methodologies   |
+| 4 | Data Privacy & Professional Ethics      |
+
+Each module has **4 multiple-choice quiz questions** (16 total). Questions are designed to test both direct recall and comprehension.
+
+---
+
+## Error Handling
+
+- `app/error.tsx` — Catches runtime errors within the app layout and displays a recoverable error boundary.
+- `app/global-error.tsx` — Catches errors in the root layout itself.
+- `app/not-found.tsx` — Displays a 404 page for unmatched routes.
+- Server Actions return a typed `ActionResponse` (`lib/action-response.ts`) with `{ success: boolean; message: string }` to surface user-facing errors without throwing unhandled exceptions.
+
+---
+
+## Setup Instructions
+
+### Prerequisites
+
+- Node.js 18+
+- A Supabase project with the schema applied
+
+### Steps
+
+```bash
+# 1. Navigate to the project
+cd intern-portal
+
+# 2. Install dependencies
+npm install
+
+# 3. Create environment file
+# (populate with Supabase URL and keys as shown above)
+cp .env.example .env.local
+
+# 4. Apply database schema
+# Run supabase/schema.sql in the Supabase SQL editor
+
+# 5. Apply RLS and permissions fix
+# Run supabase/fix_permissions.sql in the Supabase SQL editor
+
+# 6. Seed test users
+# Run supabase/seed_users.sql in the Supabase SQL editor
+
+# 7. Seed modules and quizzes
+# Run supabase/seed_modules.sql in the Supabase SQL editor
+
+# 8. Start development server
+npm run dev
+
+# 9. Build for production
+npm run build
+npm run start
+```
+
+---
+
+## Test Accounts
+
+All test accounts use the password: **`Password123!`**
+
+| Email                  | Role   | Notes                              |
+|------------------------|--------|------------------------------------|
+| `intern1@company.com`  | Intern | Pre-authorized                     |
+| `intern2@company.com`  | Intern | Pre-authorized                     |
+| `hr@company.com`       | HR     | Full HR panel access               |
+| `admin@company.com`    | Admin  | Full admin panel access            |
+
+---
+
+## Known Implementation Notes
+
+### Next.js 16 Compatibility
+
+- Route middleware must be placed in `proxy.ts`, not `middleware.ts`.
+- `useSearchParams()` requires a `<Suspense>` boundary wrapper or the build will fail with a prerender error.
+- Experimental flags `cacheComponents` and `partialPrefetching` are removed from `next.config.ts` to prevent prerender blocking.
+
+### Supabase Session Timing
+
+After `signInWithPassword()`, calling `supabase.auth.getUser()` in the same Server Action can return stale session data before the response cookie is committed. The login action reads user data directly from `data.user` returned by the sign-in call and uses the service-role admin client for the follow-up profile lookup.
+
+### RLS Infinite Recursion
+
+Policies that query the `profiles` table from within a `profiles` policy caused PostgreSQL to recurse infinitely. This is resolved by the `current_user_role()` SECURITY DEFINER function, which runs with elevated privileges outside the RLS check cycle.
+
+### One-Attempt Quiz Enforcement
+
+Quiz submission is enforced server-side in `submitQuiz()` (`app/actions/quiz.ts`). Before grading, the action checks for an existing `submissions` row for the given `(user_id, module_id)` pair. If one exists, the submission is rejected. This prevents repeated attempts even if the client-side lock is bypassed.

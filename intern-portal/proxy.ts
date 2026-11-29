@@ -2,6 +2,18 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+
+  // ── Skip non-page requests entirely (no Supabase call) ────────
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/favicon') ||
+    /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?)$/.test(pathname)
+  ) {
+    return NextResponse.next()
+  }
+
   try {
     let supabaseResponse = NextResponse.next({ request })
 
@@ -24,18 +36,23 @@ export async function proxy(request: NextRequest) {
       }
     )
 
-    // Refresh session (keeps cookie alive)
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    // Single auth call — refreshes the session cookie
+    const { data: { user } } = await supabase.auth.getUser()
 
-    if (userError) {
-      console.error('[Middleware] Session error:', userError.message)
+    // ── Public routes — allow through ────────────────────────────
+    if (pathname === '/login') {
+      if (user) {
+        // Logged-in user hitting /login — redirect to home (page.tsx will role-redirect)
+        const url = request.nextUrl.clone()
+        url.pathname = '/'
+        return NextResponse.redirect(url)
+      }
+      return supabaseResponse
     }
 
-    const { pathname } = request.nextUrl
-
-    // ── Redirect unauthenticated users to /login ──────────────
-    const protectedRoutes = ['/dashboard', '/modules', '/hr', '/admin']
-    const isProtected = protectedRoutes.some(route => pathname.startsWith(route))
+    // ── Protected routes — must be logged in ─────────────────────
+    const protectedPrefixes = ['/dashboard', '/learning', '/modules', '/hr', '/admin', '/profile']
+    const isProtected = protectedPrefixes.some((p) => pathname.startsWith(p))
 
     if (!user && isProtected) {
       const url = request.nextUrl.clone()
@@ -43,8 +60,8 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    // ── RBAC: role-based route protection ────────────────────
-    if (user) {
+    // ── RBAC enforcement (only on role-restricted routes) ────────
+    if (user && (pathname.startsWith('/admin') || pathname.startsWith('/hr'))) {
       const { data: profile } = await supabase
         .from('profiles')
         .select('role')
@@ -53,32 +70,22 @@ export async function proxy(request: NextRequest) {
 
       const role = profile?.role
 
-      // Interns cannot access /admin or /hr
       if (role === 'intern' && (pathname.startsWith('/admin') || pathname.startsWith('/hr'))) {
         const url = request.nextUrl.clone()
         url.pathname = '/dashboard'
         return NextResponse.redirect(url)
       }
 
-      // HR cannot access /admin
       if (role === 'hr' && pathname.startsWith('/admin')) {
         const url = request.nextUrl.clone()
         url.pathname = '/hr'
-        return NextResponse.redirect(url)
-      }
-
-      // Redirect logged-in users away from /login
-      if (pathname === '/login') {
-        const url = request.nextUrl.clone()
-        url.pathname = role === 'admin' ? '/admin' : role === 'hr' ? '/hr' : '/dashboard'
         return NextResponse.redirect(url)
       }
     }
 
     return supabaseResponse
   } catch (err) {
-    // Middleware crashed — log and redirect to login with error param
-    console.error('[Middleware] Unexpected error:', err)
+    console.error('[Proxy] Unexpected error:', err)
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.searchParams.set('error', 'session_error')
@@ -88,13 +95,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths EXCEPT:
-     * - _next/static (static files)
-     * - _next/image (image optimization)
-     * - favicon.ico
-     * - Public assets
-     */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }
